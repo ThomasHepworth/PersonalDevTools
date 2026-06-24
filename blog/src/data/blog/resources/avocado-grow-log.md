@@ -61,3 +61,18 @@ A light, off-feed update to keep the avocado saga from taking over the tech post
   <figcaption>🪴 Taking shape! - 01 Mar 2026</figcaption>
   <img src="/assets/avo-01-03-2026.jpg" alt="Avocado plant finally taking shape with giant stalk" style="width: 100%; border-radius: 8px;" />
 </figure>
+
+<figure style="max-width: 520px; margin: 1.5rem auto 0;">
+  <figcaption>🌿 Even healthier! - 23 Mar 2026</figcaption>
+  <img src="/assets/avo-23-03-2026.jpg" alt="Avocado plant even healthier with giant stalk" style="width: 100%; border-radius: 8px;" />
+</figure>
+
+<figure style="max-width: 520px; margin: 1.5rem auto 0;">
+  <figcaption>🥑 She's a beauty! - 03 Apr 2026</figcaption>
+  <img src="/assets/avo-03-04-2026.jpg" alt="Avocado plant even healthier with giant stalk" style="width: 100%; border-radius: 8px;" />
+</figure>
+
+<figure style="max-width: 520px; margin: 1.5rem auto 0;">
+  <figcaption>🔥🥵 Even avocados suffer in this heatwave! - 20 June 2026</figcaption>
+  <img src="/assets/avo-20-06-2026.jpg" alt="Avocado plant even healthier with giant stalk" style="width: 100%; border-radius: 8px;" />
+</figure>
