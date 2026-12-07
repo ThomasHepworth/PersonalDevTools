@@ -1,0 +1,112 @@
+{
+  "chat.defaultConfiguration": {
+    "approvals": "manual"
+  },
+  "chat.tools.global.autoApprove": false,
+  "chat.tools.terminal.enableAutoApprove": false,
+  "chat.tools.terminal.ignoreDefaultAutoApproveRules": true,
+  "chat.agent.sandbox.enabled": "on",
+  "chat.agent.sandbox.allowUnsandboxedCommands": false,
+  "chat.agent.sandbox.fileSystem.allowDevToolAccess": false,
+  "chat.agent.sandbox.fileSystem.userConfiguredPaths": {
+    "readwritePaths": [],
+    "readonlyPaths": [],
+    "deniedPaths": []
+  },
+  "chat.agent.sandbox.network.allowNetwork": true,
+  "chat.agent.sandbox.network.allowLocalNetwork": false,
+  "chat.agent.sandbox.network.allowedDomains": [
+    "code.visualstudio.com",
+    "github.com",
+    "*.github.com",
+    "github.io",
+    "*.github.io",
+    "githubusercontent.com",
+    "*.githubusercontent.com",
+    "duckdb.org",
+    "*.duckdb.org",
+    "amazonaws.com",
+    "*.amazonaws.com",
+    "amazonaws.com.cn",
+    "*.amazonaws.com.cn",
+    "api.aws",
+    "*.api.aws",
+    "pypi.org",
+    "*.pypi.org",
+    "pythonhosted.org",
+    "*.pythonhosted.org",
+    "npmjs.org",
+    "*.npmjs.org"
+  ],
+  "chat.agent.sandbox.credentials.authenticategit": true,
+  "chat.agent.sandbox.credentials.authenticategh": true,
+  "chat.agent.sandbox.credentials.envVars": {
+    "AWS_ACCESS_KEY_ID": {
+      "injectHosts": [
+        "amazonaws.com",
+        "*.amazonaws.com",
+        "amazonaws.com.cn",
+        "*.amazonaws.com.cn",
+        "api.aws",
+        "*.api.aws"
+      ]
+    },
+    "AWS_SECRET_ACCESS_KEY": {
+      "injectHosts": [
+        "amazonaws.com",
+        "*.amazonaws.com",
+        "amazonaws.com.cn",
+        "*.amazonaws.com.cn",
+        "api.aws",
+        "*.api.aws"
+      ]
+    },
+    "AWS_SESSION_TOKEN": {
+      "injectHosts": [
+        "amazonaws.com",
+        "*.amazonaws.com",
+        "amazonaws.com.cn",
+        "*.amazonaws.com.cn",
+        "api.aws",
+        "*.api.aws"
+      ]
+    }
+  },
+  "chat.mcp.access": "none",
+  "chat.mcp.autostart": "never",
+  "chat.mcp.discovery.enabled": false,
+  "chat.tools.edits.autoApprove": {
+    "**/*": true,
+    "**/.env": false,
+    "**/.env.*": false,
+    "**/*.pem": false,
+    "**/*.key": false,
+    "**/*.p12": false,
+    "**/*.pfx": false,
+    "**/.ssh/**": false,
+    "**/.aws/**": false,
+    "**/.config/gh/**": false,
+    "**/.kube/**": false,
+    "**/.docker/**": false,
+    "**/.vscode/*.json": false,
+    "**/.mcp.json": false,
+    "**/.devcontainer/**": false,
+    "**/Dockerfile*": false,
+    "**/.github/workflows/**": false,
+    "**/pyproject.toml": false,
+    "**/uv.lock": false,
+    "**/.github/instructions/**": false,
+    "**/.github/copilot-instructions.md": false
+  },
+  "chat.tools.urls.autoApprove": {
+    "https://code.visualstudio.com": true,
+    "https://github.com": true,
+    "https://docs.github.com": true,
+    "https://api.github.com": true,
+    "https://gist.github.com": true,
+    "https://raw.githubusercontent.com": true,
+    "https://gist.githubusercontent.com": true,
+    "https://patch-diff.githubusercontent.com": true,
+    "https://duckdb.org": true
+  }
+}

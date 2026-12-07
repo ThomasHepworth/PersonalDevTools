@@ -10,6 +10,7 @@
 *.swp
 *.swo
 .vscode/             # Visual Studio Code workspace files
+shell-configs/local/
 
 # Astro Builds #
 ################

@@ -1,0 +1,13 @@
+{
+  "readonlyPaths": [
+    "<READ_ONLY_PATH_1>"
+  ],
+  "readwritePaths": [
+    "<READ_WRITE_PATH_1>",
+    "<WORKSPACE_PARENT_OR_WORKTREE_PATH_1>"
+  ],
+  "deniedPaths": [
+    "<DENIED_PATH_1>",
+    "<SENSITIVE_PERSONAL_PATH_1>"
+  ]
+}

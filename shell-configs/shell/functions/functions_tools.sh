@@ -155,3 +155,22 @@ JSON
   echo "VS Code settings configured at ${here}/${settings_file}"
   return 0
 }
+
+function setup_vscode_sandbox() {
+  local sandbox_tool="${VSCODE_SANDBOX_TOOL:-${HOME}/shell/vscode-sandbox/sync.mjs}"
+  local command="${1:-dry-run}"
+
+  if [[ ! -f "$sandbox_tool" ]]; then
+    printf 'VS Code sandbox tool not found at: %s\n' "$sandbox_tool" >&2
+    printf 'Run shell-configs/sync_configs.sh copy_to_local first.\n' >&2
+    return 1
+  fi
+
+  if ! command -v node >/dev/null 2>&1; then
+    printf 'Node.js is required to merge VS Code sandbox settings.\n' >&2
+    return 1
+  fi
+
+  shift || true
+  node "$sandbox_tool" "$command" "$@"
+}
