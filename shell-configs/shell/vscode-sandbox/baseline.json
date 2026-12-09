@@ -25,12 +25,6 @@
     "*.githubusercontent.com",
     "duckdb.org",
     "*.duckdb.org",
-    "amazonaws.com",
-    "*.amazonaws.com",
-    "amazonaws.com.cn",
-    "*.amazonaws.com.cn",
-    "api.aws",
-    "*.api.aws",
     "pypi.org",
     "*.pypi.org",
     "pythonhosted.org",
@@ -41,36 +35,9 @@
   "chat.agent.sandbox.credentials.authenticategit": true,
   "chat.agent.sandbox.credentials.authenticategh": true,
   "chat.agent.sandbox.credentials.envVars": {
-    "AWS_ACCESS_KEY_ID": {
-      "injectHosts": [
-        "amazonaws.com",
-        "*.amazonaws.com",
-        "amazonaws.com.cn",
-        "*.amazonaws.com.cn",
-        "api.aws",
-        "*.api.aws"
-      ]
-    },
-    "AWS_SECRET_ACCESS_KEY": {
-      "injectHosts": [
-        "amazonaws.com",
-        "*.amazonaws.com",
-        "amazonaws.com.cn",
-        "*.amazonaws.com.cn",
-        "api.aws",
-        "*.api.aws"
-      ]
-    },
-    "AWS_SESSION_TOKEN": {
-      "injectHosts": [
-        "amazonaws.com",
-        "*.amazonaws.com",
-        "amazonaws.com.cn",
-        "*.amazonaws.com.cn",
-        "api.aws",
-        "*.api.aws"
-      ]
-    }
+    "AWS_ACCESS_KEY_ID": { "injectHosts": [] },
+    "AWS_SECRET_ACCESS_KEY": { "injectHosts": [] },
+    "AWS_SESSION_TOKEN": { "injectHosts": [] }
   },
   "chat.mcp.access": "none",
   "chat.mcp.autostart": "never",

@@ -75,4 +75,10 @@ Use a separate service, broker, or container with a dedicated write-only interfa
 
 The committed baseline enables sandboxing, disables unsandboxed commands and MCP, requires
 manual approvals, protects sensitive edit targets, allows only the listed documentation/package/
-GitHub/DuckDB/AWS domains, and keeps Git/GitHub/AWS credential values masked.
+GitHub/DuckDB domains, and leaves Git and GitHub CLI credential proxying enabled.
+
+AWS service domains are not on the allowlist. The three standard AWS session variables have
+no injection hosts, so applying the baseline replaces older AWS injection rules. This is not
+a general environment scrubber: start VS Code without AWS credentials in its environment and
+include `~/.aws` in your private `deniedPaths`. Run AWS benchmarks that need credentials from a
+trusted terminal outside the agent after verifying the expected AWS account and role.

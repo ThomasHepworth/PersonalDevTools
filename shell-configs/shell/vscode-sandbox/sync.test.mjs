@@ -93,3 +93,39 @@ test("merge keeps unrelated settings and installs sandbox paths", () => {
     },
   );
 });
+
+test("portable baseline replaces existing AWS access rules", () => {
+  const domainsKey = "chat.agent.sandbox.network.allowedDomains";
+  const credentialsKey = "chat.agent.sandbox.credentials.envVars";
+  const awsDomains = [
+    "amazonaws.com",
+    "*.amazonaws.com",
+    "amazonaws.com.cn",
+    "*.amazonaws.com.cn",
+    "api.aws",
+    "*.api.aws",
+  ];
+  const awsVariables = [
+    "AWS_ACCESS_KEY_ID",
+    "AWS_SECRET_ACCESS_KEY",
+    "AWS_SESSION_TOKEN",
+  ];
+  const merged = mergeSettings(
+    {
+      [domainsKey]: ["github.com", ...awsDomains],
+      [credentialsKey]: Object.fromEntries(
+        awsVariables.map((name) => [name, { injectHosts: awsDomains }]),
+      ),
+    },
+    { readonlyPaths: [], readwritePaths: [], deniedPaths: [] },
+  );
+
+  assert.ok(merged[domainsKey].includes("github.com"));
+  assert.ok(merged[domainsKey].includes("duckdb.org"));
+  assert.ok(!merged[domainsKey].some((domain) =>
+    /(?:^|\.)(?:amazonaws\.com(?:\.cn)?|api\.aws)$/i.test(domain),
+  ));
+  for (const name of awsVariables) {
+    assert.deepEqual(merged[credentialsKey][name]?.injectHosts, []);
+  }
+});
