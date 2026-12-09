@@ -37,8 +37,7 @@ Replace every placeholder in the generated file:
     "<READ_ONLY_PATH_1>"
   ],
   "readwritePaths": [
-    "<READ_WRITE_PATH_1>",
-    "<WORKSPACE_PARENT_OR_WORKTREE_PATH_1>"
+    "<READ_WRITE_PATH_1>"
   ],
   "deniedPaths": [
     "<DENIED_PATH_1>",
@@ -63,6 +62,21 @@ settings unchanged. Restart VS Code and run `/sandbox policy` after applying.
 Use `VSCODE_SANDBOX_POLICY` to select a different private policy file and
 `VSCODE_SANDBOX_TOOL` to point at a checkout without copying it to `~/shell`.
 `VSCODE_SANDBOX_BACKUP_DIR` can override the private backup location.
+
+### Agent worktrees
+
+The baseline defaults new projects in the Agents window to **New Worktree** and enables the
+worktree picker in the editor Chat view on supported VS Code Insiders builds. VS Code remembers
+the selection for existing projects: choose **New Worktree** and your base branch (such as
+`main`) when starting a session. VS Code creates the worktree and starts the session in it;
+running `cd` in an existing session does not change its sandbox policy.
+
+Remove any old private path grants for the checkout parent, the directory containing all sibling
+worktrees, or shared Git metadata. The active worktree is the workspace; it does not need a
+blanket path grant. Other approved paths still apply. In the new session, run `/sandbox policy`
+to check that the original checkout and siblings aren't granted access, and check the working
+directory and branch before committing. A Git worktree shares Git metadata; for stronger
+isolation, use an independent clone in a Dev Container.
 
 ### Access modes
 

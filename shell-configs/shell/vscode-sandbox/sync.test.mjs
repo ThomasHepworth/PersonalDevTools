@@ -94,6 +94,19 @@ test("merge keeps unrelated settings and installs sandbox paths", () => {
   );
 });
 
+test("portable baseline defaults new agent sessions to managed worktrees", () => {
+  const paths = { readonlyPaths: [], readwritePaths: [], deniedPaths: [] };
+  const merged = mergeSettings(
+    { "sessions.useWorktree": false, "chat.editorWindow.enableWorktree": false },
+    paths,
+  );
+  assert.equal(merged["sessions.useWorktree"], true);
+  assert.equal(merged["chat.editorWindow.enableWorktree"], true);
+  assert.equal(merged["chat.agent.sandbox.enabled"], "on");
+  assert.equal(merged["chat.agent.sandbox.allowUnsandboxedCommands"], false);
+  assert.deepEqual(merged["chat.agent.sandbox.fileSystem.userConfiguredPaths"], paths);
+});
+
 test("portable baseline replaces existing AWS access rules", () => {
   const domainsKey = "chat.agent.sandbox.network.allowedDomains";
   const credentialsKey = "chat.agent.sandbox.credentials.envVars";

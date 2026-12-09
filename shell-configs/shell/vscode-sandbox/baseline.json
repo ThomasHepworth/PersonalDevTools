@@ -2,6 +2,8 @@
   "chat.defaultConfiguration": {
     "approvals": "manual"
   },
+  "sessions.useWorktree": true,
+  "chat.editorWindow.enableWorktree": true,
   "chat.tools.global.autoApprove": false,
   "chat.tools.terminal.enableAutoApprove": false,
   "chat.tools.terminal.ignoreDefaultAutoApproveRules": true,
