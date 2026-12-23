@@ -66,6 +66,32 @@ html[data-theme="dark"] {
     content: "💡 Tip";
     @apply mb-2 block text-xs font-semibold uppercase tracking-wide text-accent;
   }
+
+  .note-callout {
+    @apply my-8 rounded-xl border border-l-4 border-accent/25 border-l-accent bg-accent/5 px-5 py-5 shadow-sm sm:px-6;
+  }
+
+  .note-callout__label {
+    @apply mb-3 flex items-center gap-2 font-semibold text-accent;
+  }
+
+  .note-callout__label::before {
+    content: "";
+    @apply size-5 shrink-0 bg-current;
+    mask: url("@fortawesome/fontawesome-free/svgs/solid/circle-info.svg") center / contain no-repeat;
+  }
+
+  .prose .note-callout p {
+    @apply my-3 text-sm;
+  }
+
+  .prose .note-callout > :first-child {
+    @apply mt-0;
+  }
+
+  .prose .note-callout > :last-child {
+    @apply mb-0;
+  }
 }
 
 .active-nav {
