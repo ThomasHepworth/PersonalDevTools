@@ -99,4 +99,5 @@ Thumbs.db
 *.pptx
 *.docx
 blog/.astro/data-store.json
-.pnpm*/*
+.pnpm-store/
+.pnpm-debug.log*
