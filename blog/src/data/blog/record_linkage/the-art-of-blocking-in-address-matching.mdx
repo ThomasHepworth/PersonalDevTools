@@ -63,9 +63,7 @@ We can take this a step further by combining postcode information with discrimin
 
 We can also relax these rules to account for some of the ways in which addresses might be recorded incorrectly. If the latter half of a postcode is wrong, we might still retrieve the right address by combining agreement on the postcode district with a road name and a number. Similarly, we can allow numeric tokens to appear in different positions within the address string.
 
-Click here for the blocking rules we use in our [Splink model](https://github.com/moj-analytical-services/uk_address_matcher/blob/8e8c47dfacf8d7a25ee72d8b4556f692364a9a27/uk_address_matcher/data/splink_model.json#L14-L65).
-
-Postcode blocking makes up a good chunk of our captured comparisons and overall candidate recall.
+You can see the exact blocking rules in our [Splink model](https://github.com/moj-analytical-services/uk_address_matcher/blob/8e8c47dfacf8d7a25ee72d8b4556f692364a9a27/uk_address_matcher/data/splink_model.json#L14-L65).
 
 ## What happens when the postcode is wrong?
 
@@ -91,7 +89,7 @@ To make these signatures searchable, we construct an inverted index, which maps 
 
 From this graphic, you can imagine how scaling up to the national data (or even just looking at a specific region in the UK) would automatically sieve out common runs of tokens.
 
-Unfortunately, signatures come at a cost. They are one of the biggest contributors to our candidate recall, but also generate a huge number of comparisons and the resulting inverted index occupies approximately 600 MB on disk for the full canonical dataset.
+Signatures help us find many of the right addresses, but they also generate a lot of comparisons. The full inverted index takes up about 600 MB on disk.
 
 This is a great example of the core tension with blocking. How do we maximise recall whilst keeping the cost of candidate retrieval manageable?
 
@@ -101,7 +99,7 @@ The signatures we've looked at above rely on identifying rare information from t
 
 Consider the signature `OLD MILL COTTAGE`. Nationally, this might appear in hundreds of addresses and would therefore be discarded from our inverted index. Within a single postcode district, such as `SE1` in South East London, it might identify just one property.
 
-We can exploit this by restricting the scope of our signatures to regions of the UK and require unique bi and trigrams in a specific area. This gives us another means of retrieving candidates using signatures that would otherwise have been discarded.
+We can use bigrams and trigrams that are unique within a postcode district, even if they're common nationally.
 
 ---
 
@@ -161,7 +159,7 @@ _Make a spelling mistake._
 
 ### Giving runners-up a chance
 
-Take `DOWNNG` again. The missing `I` gives us `OWNN`, a shingle that doesn't appear in `DOWNING`. If `OWNN` is sufficiently rare, our weighting makes it more likely to be selected, even though any blocking key containing it will miss the correct address.
+Take `DOWNNG` again. The missing `I` gives us `OWNN`, a shingle that doesn't appear in `DOWNING`. If `OWNN` is sufficiently rare, our weighting makes it more likely to be selected. But a pair containing `OWNN` won't match its counterpart in `10 DOWNING STREET`.
 
 To compensate, we retain the second choice from each round of MinHash when processing an incoming address. We then try substituting these runners-up into our blocking keys, one at a time, giving us another opportunity to retrieve the correct property.
 
@@ -169,9 +167,9 @@ To compensate, we retain the second choice from each round of MinHash when proce
 
 ### Prefix matching
 
-We also use what we called "prefix matching" to include some efficient fuzzy logic into blocking.
+We also use prefix matching to find candidates when the start of an address is mostly right.
 
-This is done by indexing the first eight characters of each cleaned reference address. On the input side, we slide an eight-character window along the cleaned address and look up each window in the index.
+We index the first eight characters of each cleaned reference address. For the input, we slide an eight-character window along the cleaned address and look up each window in the index.
 
 <figure class="address-comparison">
   <dl class="grid grid-cols-[max-content_1fr] items-baseline gap-x-4 gap-y-2">
@@ -197,7 +195,7 @@ If we miss the correct address at the blocking stage, no amount of scoring will 
 
 We could cast the net wider, but even a small change to a blocking rule can substantially increase runtime and memory use.
 
-No single blocking rule is going to capture every correct match. A postcode can do a lot of the work when it’s right. When it’s missing, a road name and a building number might be enough. We've found that the trick is to combine rules that cover for one another without creating an explosion in total comparisons.
+No single blocking rule is going to capture every correct match. A postcode can do a lot of the work when it's right. When it's missing, a road name and a building number might be enough. The trick is to combine rules that cover for one another without bringing back half the country.
 
 So when we add a rule, how often does it find the right address where the others failed, and how many extra comparisons does it cost us?
 
