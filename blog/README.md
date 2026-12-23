@@ -87,7 +87,7 @@ Notes:
 - Rebuild the image (`--build` or `docker build` again) whenever content or code changes.
 
 ## Deployment
-- Deployment is handled by the GitHub Actions workflow at `.github/workflows/deploy.yml` and publishes to GitHub Pages. If you rename the default branch, double-check that workflow and GitHub Pages settings.
+- [GitHub Actions](../.github/workflows/deploy.yml) builds with Node 24 and pnpm 10 using the frozen lockfile. Only `main` can deploy `dist/` to GitHub Pages, including manual runs. Restrict the `github-pages` environment to `main` in GitHub settings too.
 
 ## Contributing / checks
 - Run `pnpm run format` and `pnpm run lint` before committing. Content-only changes typically don't require changes to code.
