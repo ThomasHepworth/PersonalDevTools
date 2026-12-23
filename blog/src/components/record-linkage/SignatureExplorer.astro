@@ -1,0 +1,423 @@
+---
+import "./blocking-figure.css";
+---
+
+<signature-explorer>
+  <figure
+    class="blocking-figure not-prose"
+    aria-label="Explore address signatures and the inverted index"
+  >
+    <div class="signature-query figure-input">
+      <small>Input address</small>
+      <div data-query></div>
+    </div>
+    <form class="signature-toolbar" autocomplete="off">
+      <fieldset>
+        <legend class="sr-only">Signature length</legend>
+        <label>
+          <input
+            class="sr-only"
+            type="radio"
+            name="signature-length"
+            value="2"
+            checked
+          />
+          <span>Bigrams</span>
+        </label>
+        <label>
+          <input
+            class="sr-only"
+            type="radio"
+            name="signature-length"
+            value="3"
+          />
+          <span>Trigrams</span>
+        </label>
+      </fieldset>
+      <label class="signature-limit">
+        Max IDs per signature
+        <select data-limit>
+          <option value="1">1</option>
+          <option value="2" selected>2</option>
+          <option value="4">4</option>
+          <option value="20">20</option>
+        </select>
+      </label>
+    </form>
+    <div class="signature-columns">
+      <div role="group" aria-label="Signatures and inverted index">
+        <div class="signature-heading">
+          <strong>Signatures and index</strong>
+          <small>Count</small>
+        </div>
+        <ul class="signature-keys" data-keys role="list"></ul>
+      </div>
+      <div role="group" aria-label="Illustrative canonical addresses">
+        <div class="signature-heading">
+          <strong>Canonical addresses</strong>
+          <small data-count aria-live="polite"></small>
+        </div>
+        <ul class="figure-references" data-rows role="list"></ul>
+      </div>
+    </div>
+    <p class="signature-note" data-note aria-live="polite"></p>
+    <figcaption>
+      Select a signature to explore the index. Addresses and counts are
+      illustrative.
+    </figcaption>
+    <noscript
+      >This explorer needs JavaScript to switch signatures and compare
+      candidates.</noscript
+    >
+  </figure>
+</signature-explorer>
+
+<script>
+  const records = [
+    ["A01", "10 Downing Street, Westminster, London"],
+    ["A02", "11 Downing Street, Westminster, London"],
+    ["A03", "12 Downing Street, Westminster, London"],
+    ["A04", "10 Whitehall, Westminster, London"],
+    ["A05", "9 Downing Street, Westminster, London"],
+    ["A06", "3 Downing Street, Cambridge"],
+    ["A07", "10 Downing Road, Oxford"],
+    ["A08", "15 Church Street, Westminster, London"],
+  ] as const;
+  const query = records[0][1];
+  const tokens = (address: string) => [...address.matchAll(/[A-Za-z0-9]+/g)];
+
+  function signatures(address: string, length: number) {
+    const words = tokens(address).map(([word]) => word.toUpperCase());
+    return new Set(
+      Array.from({ length: Math.max(0, words.length - length + 1) }, (_, i) =>
+        words.slice(i, i + length).join(" ")
+      )
+    );
+  }
+
+  function makeIndex(length: number) {
+    const index = new Map<string, string[]>();
+    for (const [id, address] of records) {
+      for (const key of signatures(address, length)) {
+        const ids = index.get(key) ?? [];
+        ids.push(id);
+        index.set(key, ids);
+      }
+    }
+    return index;
+  }
+
+  function highlight(node: HTMLElement, address: string, key: string) {
+    const matches = tokens(address);
+    const target = key.split(" ");
+    node.replaceChildren();
+    let cursor = 0;
+
+    for (let i = 0; i <= matches.length - target.length; i++) {
+      if (
+        !target.every((word, j) => word === matches[i + j][0].toUpperCase())
+      ) {
+        continue;
+      }
+      const start = matches[i].index;
+      const last = matches[i + target.length - 1];
+      const end = last.index + last[0].length;
+      const mark = document.createElement("mark");
+      mark.textContent = address.slice(start, end);
+      node.append(address.slice(cursor, start), mark);
+      cursor = end;
+      i += target.length - 1;
+    }
+    node.append(address.slice(cursor));
+  }
+
+  function span(className: string, text: string) {
+    const element = document.createElement("span");
+    element.className = className;
+    element.textContent = text;
+    return element;
+  }
+
+  class SignatureExplorer extends HTMLElement {
+    private initialised = false;
+
+    connectedCallback() {
+      if (this.initialised) return;
+      this.initialised = true;
+
+      const limit = this.querySelector<HTMLSelectElement>("[data-limit]");
+      const keys = this.querySelector<HTMLElement>("[data-keys]");
+      const rows = this.querySelector<HTMLElement>("[data-rows]");
+      const inputAddress = this.querySelector<HTMLElement>("[data-query]");
+      const count = this.querySelector<HTMLElement>("[data-count]");
+      const note = this.querySelector<HTMLElement>("[data-note]");
+      if (!limit || !keys || !rows || !inputAddress || !count || !note) {
+        throw new Error("Signature explorer markup is incomplete.");
+      }
+
+      let selected = "";
+      const render = (restoreFocus = false) => {
+        const length = Number(
+          this.querySelector<HTMLInputElement>("input:checked")?.value
+        );
+        const inputKeys = [...signatures(query, length)];
+        if (!inputKeys.includes(selected)) selected = inputKeys[0];
+        const index = makeIndex(length);
+        const cap = Number(limit.value);
+        const ids = index.get(selected) ?? [];
+        const retained = ids.length > 0 && ids.length <= cap;
+        highlight(inputAddress, query, selected);
+
+        let selectedButton: HTMLButtonElement | undefined;
+        keys.replaceChildren(
+          ...inputKeys.map(key => {
+            const members = index.get(key) ?? [];
+            const keep = members.length > 0 && members.length <= cap;
+            const item = document.createElement("li");
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "signature-key";
+            button.setAttribute("aria-pressed", String(key === selected));
+            button.append(
+              span("signature-key-name", key),
+              span("signature-key-count", String(members.length)),
+              span(
+                "signature-key-ids",
+                keep ? `[${members.join(", ")}]` : "Not indexed"
+              )
+            );
+            button.addEventListener("click", () => {
+              selected = key;
+              render(true);
+            });
+            if (key === selected) selectedButton = button;
+            item.append(button);
+            return item;
+          })
+        );
+
+        rows.replaceChildren(
+          ...records.map(([id, address]) => {
+            const shares = ids.includes(id);
+            const hit = shares && retained;
+            const row = document.createElement("li");
+            row.className = "signature-row";
+            const text = span("signature-address", address);
+            if (shares) highlight(text, address, selected);
+            const symbol = span("signature-status", hit ? "\u2713" : "\u2212");
+            symbol.setAttribute("aria-hidden", "true");
+            if (hit) symbol.classList.add("signature-hit");
+            else if (shares) symbol.classList.add("signature-dropped");
+            row.append(
+              span("signature-id", id),
+              text,
+              symbol,
+              span(
+                "sr-only",
+                hit
+                  ? "Retrieved"
+                  : shares
+                    ? "Signature shared but not indexed"
+                    : "Not retrieved"
+              )
+            );
+            return row;
+          })
+        );
+
+        count.textContent = `${retained ? ids.length : 0} of ${records.length} retrieved`;
+        note.textContent = retained
+          ? `${selected} maps to ${ids.length} ${ids.length === 1 ? "canonical ID" : "canonical IDs"}.`
+          : `${selected} occurs in ${ids.length} addresses, above the limit of ${cap}, so it is not indexed.`;
+        if (restoreFocus) selectedButton?.focus({ preventScroll: true });
+      };
+
+      this.addEventListener("change", () => render());
+      render();
+    }
+  }
+
+  customElements.define("signature-explorer", SignatureExplorer);
+</script>
+
+<style is:global>
+  signature-explorer {
+    display: block;
+  }
+
+  signature-explorer figure {
+    container-type: inline-size;
+    padding: 0.75rem 1rem;
+    font-family: var(--font-sans);
+  }
+
+  signature-explorer small,
+  signature-explorer figcaption {
+    color: var(--figure-muted);
+    font-size: 0.8125rem;
+  }
+
+  .signature-query {
+    margin-block-end: 0.6rem;
+  }
+
+  .signature-toolbar,
+  .signature-toolbar fieldset,
+  .signature-limit {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .signature-toolbar {
+    justify-content: space-between;
+    margin-block-end: 0.55rem;
+  }
+
+  .signature-toolbar fieldset label {
+    cursor: pointer;
+  }
+
+  .signature-toolbar label span,
+  .signature-limit select {
+    display: block;
+    padding: 0.3rem 0.55rem;
+    border: 1px solid var(--figure-border);
+    border-radius: 0.375rem;
+    background: #fff;
+    font-size: 0.8125rem;
+    font-weight: 500;
+  }
+
+  .signature-toolbar input:checked + span {
+    border-color: var(--figure-green);
+    background: var(--figure-green-bg);
+    color: var(--figure-green);
+  }
+
+  .signature-toolbar input:focus-visible + span,
+  .signature-limit select:focus-visible,
+  .signature-key:focus-visible {
+    outline: 2px solid var(--figure-blue);
+    outline-offset: 2px;
+  }
+
+  .signature-limit {
+    color: var(--figure-muted);
+    font-size: 0.8125rem;
+  }
+
+  .signature-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.2fr);
+    gap: 0.75rem 1rem;
+  }
+
+  .signature-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.4rem;
+    padding-block: 0.3rem;
+    border-block-end: 1px solid var(--figure-border);
+    font-size: 0.875rem;
+  }
+
+  .signature-heading small {
+    text-align: end;
+  }
+
+  .signature-keys {
+    display: grid;
+    gap: 0.2rem;
+    margin-block-start: 0.25rem;
+  }
+
+  .signature-key {
+    display: grid;
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.05rem 0.4rem;
+    padding: 0.3rem 0.4rem;
+    border: 1px solid transparent;
+    border-radius: 0.375rem;
+    text-align: start;
+    font-size: 0.8125rem;
+  }
+
+  .signature-key:hover {
+    border-color: var(--figure-border);
+    background: var(--figure-surface);
+  }
+
+  .signature-key[aria-pressed="true"] {
+    border-color: var(--figure-green);
+    background: var(--figure-match);
+    color: var(--figure-green);
+  }
+
+  .signature-key-name,
+  .signature-key-count {
+    font-weight: 600;
+  }
+
+  .signature-key-ids {
+    grid-column: 1 / -1;
+    font-size: 0.75rem;
+  }
+
+  .signature-key-ids,
+  .signature-id {
+    font-family: var(--font-mono);
+  }
+
+  .signature-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) 1rem;
+    align-items: baseline;
+    gap: 0.4rem;
+    padding-block: 0.25rem;
+    font-size: 0.8125rem;
+  }
+
+  .signature-row + .signature-row {
+    border-block-start: 1px solid var(--figure-border);
+  }
+
+  .signature-id,
+  .signature-status {
+    color: var(--figure-muted);
+    font-size: 0.75rem;
+  }
+
+  .signature-status {
+    text-align: end;
+  }
+
+  .signature-hit {
+    color: var(--figure-green);
+    font-weight: 700;
+  }
+
+  signature-explorer mark {
+    border-radius: 0.2rem;
+    background: var(--figure-highlight);
+    color: var(--figure-highlight-text);
+  }
+
+  .signature-status.signature-dropped {
+    color: var(--figure-contrast);
+  }
+
+  .signature-note {
+    margin-block: 0.5rem 0.15rem;
+    font-size: 0.875rem;
+  }
+
+  @container (max-width: 32rem) {
+    .signature-columns {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

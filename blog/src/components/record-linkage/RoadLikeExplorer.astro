@@ -1,0 +1,447 @@
+---
+import "./blocking-figure.css";
+
+const examples = [
+  { prefix: "Rosebank House, 1 " },
+  { prefix: "2 " },
+  { prefix: "The Cottage, ", keepPrefix: true },
+  { prefix: "Flat 1, 4 " },
+];
+
+const input = {
+  building: "Rosebank House, ",
+  number: 1,
+  road: "Primrose Lane",
+  locality: "Bristol",
+  postcode: "BS1 2AB",
+  unusual: "Rosebank",
+};
+
+const candidates: (typeof input & { trailingNumber?: number })[] = [
+  input,
+  { ...input, number: 2 },
+  { ...input, building: "Flat ", trailingNumber: 4, unusual: "Primrose" },
+  {
+    ...input,
+    building: "",
+    locality: "Bath",
+    postcode: "BA1 2AB",
+    unusual: "Primrose",
+  },
+  { ...input, road: "Rosewood Close", postcode: "BS1 2AC" },
+];
+const incorrectPostcode = "BS1 2AC";
+const results = candidates.map(address => ({
+  address,
+  passes: [
+    ...(address.number === input.number &&
+    address.road === input.road &&
+    address.unusual === input.unusual
+      ? ["road-match"]
+      : []),
+    ...(address.number === input.number && address.postcode === input.postcode
+      ? ["correct-match"]
+      : []),
+    ...(address.number === input.number &&
+    address.postcode === incorrectPostcode
+      ? ["incorrect-match"]
+      : []),
+  ],
+}));
+const count = (state: string) =>
+  results.filter(result => result.passes.includes(state)).length;
+---
+
+<figure
+  class="blocking-figure road-explorer not-prose"
+  aria-label="Learning and using road-like objects"
+>
+  <form autocomplete="off">
+    <fieldset class="controls stages">
+      <legend class="sr-only">Choose a stage</legend>
+      <label
+        ><input
+          class="sr-only"
+          type="radio"
+          name="road-stage"
+          value="learn"
+          checked
+        /><span>Extract road-like objects</span></label
+      >
+      <label
+        ><input
+          class="sr-only"
+          type="radio"
+          name="road-stage"
+          value="retrieve"
+        /><span>Retrieve candidates</span></label
+      >
+    </fieldset>
+
+    <div class="learn-panel">
+      <small>Canonical addresses within one district (illustrative)</small>
+      <fieldset class="controls">
+        <legend class="sr-only">Address representation</legend>
+        <label
+          ><input
+            class="sr-only"
+            type="radio"
+            name="road-trim"
+            value="full"
+            checked
+          /><span>Full addresses</span></label
+        >
+        <label
+          ><input
+            class="sr-only"
+            type="radio"
+            name="road-trim"
+            value="trim"
+          /><span>Trim surrounding text</span></label
+        >
+      </fieldset>
+      <ul class="figure-references" role="list">
+        {
+          examples.map(({ prefix, keepPrefix }) => (
+            <li class="address">
+              <span>
+                <>
+                  <span class:list={[{ "trimmed-text": !keepPrefix }]}>
+                    {prefix}
+                  </span>
+                  {[
+                    <mark class="road">{input.road}</mark>,
+                    <span class="trimmed-text">, Bristol</span>,
+                  ]}
+                </>
+              </span>
+            </li>
+          ))
+        }
+      </ul>
+      <div class="summary">
+        <small>Recurring phrase</small>
+        <strong><mark class="road">PRIMROSE LANE</mark></strong>
+        <small>{examples.length} of {examples.length} addresses</small>
+      </div>
+      <p class="note">
+        Repeated phrases in the remaining text help identify shared structures.
+        This example simplifies how we build the catalogue.
+      </p>
+    </div>
+
+    <div class="retrieve-panel">
+      <fieldset class="controls">
+        <legend>Input postcode</legend>
+        <label
+          ><input
+            class="sr-only"
+            type="radio"
+            name="road-postcode"
+            value="correct"
+          /><span>Correct</span></label
+        >
+        <label
+          ><input
+            class="sr-only"
+            type="radio"
+            name="road-postcode"
+            value="missing"
+            checked
+          /><span>Missing</span></label
+        >
+        <label
+          ><input
+            class="sr-only"
+            type="radio"
+            name="road-postcode"
+            value="incorrect"
+          /><span>Incorrect</span></label
+        >
+      </fieldset>
+      <div class="query figure-input">
+        <small>Input address</small>
+        <div>
+          <mark class="rare">Rosebank</mark> House, <mark class="number"
+            >{input.number}</mark
+          >{" "}
+          <mark class="road">{input.road}</mark>,
+          {` ${input.locality}`}
+          <span class="correct-postcode"
+            >, <mark class="postcode">{input.postcode}</mark></span
+          >
+          <span class="incorrect-postcode"
+            >, <mark class="postcode">{incorrectPostcode}</mark></span
+          >
+        </div>
+      </div>
+      <fieldset class="controls">
+        <legend class="sr-only">Blocking rule</legend>
+        <label
+          ><input
+            class="sr-only"
+            type="radio"
+            name="road-rule"
+            value="postcode"
+          /><span>Postcode + first number</span></label
+        >
+        <label
+          ><input
+            class="sr-only"
+            type="radio"
+            name="road-rule"
+            value="road"
+            checked
+          /><span>Road + first number + unusual word</span></label
+        >
+      </fieldset>
+      <div class="summary">
+        <small>Canonical addresses (illustrative)</small>
+        <strong>
+          {
+            [
+              "road-match",
+              "correct-match",
+              "incorrect-match",
+              "missing-match",
+            ].map(state => (
+              <span class:list={["count", state]}>
+                {count(state)} of {results.length} retrieved
+              </span>
+            ))
+          }
+        </strong>
+      </div>
+      <ul class="figure-references" role="list">
+        {
+          results.map(({ address, passes }) => (
+            <li class="address" data-passes={passes.join(" ")}>
+              <span>
+                {address.unusual === "Rosebank" &&
+                address.building.startsWith("Rosebank") ? (
+                  <>
+                    <mark class="rare">Rosebank</mark>
+                    {address.building.slice("Rosebank".length)}
+                  </>
+                ) : (
+                  address.building
+                )}
+                {[
+                  <mark class="number">{address.number}</mark>,
+                  address.trailingNumber ? `, ${address.trailingNumber} ` : " ",
+                ]}
+                <mark class="road">{address.road}</mark>, {address.locality},{" "}
+                <mark class="postcode">{address.postcode}</mark>
+              </span>
+              <span class="hit">
+                <>
+                  <span aria-hidden="true">&#10003;</span>
+                  <span class="sr-only">Retrieved</span>
+                </>
+              </span>
+              <span class="miss">
+                <>
+                  <span aria-hidden="true">&minus;</span>
+                  <span class="sr-only">Not retrieved</span>
+                </>
+              </span>
+            </li>
+          ))
+        }
+      </ul>
+      <p class="note road-note">
+        In this example, Rosebank is the most unusual word. The road-like
+        objects and tokens have already been extracted.
+      </p>
+    </div>
+  </form>
+</figure>
+
+<style>
+  .road-explorer {
+    padding: 0.75rem 1rem;
+    font-family: var(--font-sans);
+  }
+
+  small,
+  legend,
+  .note {
+    color: var(--figure-muted);
+    font-size: 0.8125rem;
+  }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    min-width: 0;
+    margin-block: 0.3rem 0.5rem;
+  }
+
+  .stages {
+    margin-block-start: 0;
+    padding-block-end: 0.55rem;
+    border-block-end: 1px solid var(--figure-border);
+  }
+
+  legend {
+    padding-block-end: 0.25rem;
+  }
+
+  label {
+    cursor: pointer;
+  }
+
+  label span {
+    display: block;
+    padding: 0.3rem 0.55rem;
+    border: 1px solid var(--figure-border);
+    border-radius: 0.375rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+  }
+
+  input:checked + span {
+    border-color: var(--figure-green);
+    background: var(--figure-green-bg);
+    color: var(--figure-green);
+  }
+
+  input:focus-visible + span {
+    outline: 2px solid var(--figure-blue);
+    outline-offset: 2px;
+  }
+
+  .query {
+    font-size: 0.875rem;
+  }
+
+  .address,
+  .summary {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.4rem;
+    padding-block: 0.3rem;
+    font-size: 0.875rem;
+  }
+
+  .summary {
+    flex-wrap: wrap;
+    border-block: 1px solid var(--figure-border);
+  }
+
+  .learn-panel .summary {
+    justify-content: flex-start;
+    border-block-end: 0;
+  }
+
+  .learn-panel .summary small:last-child {
+    margin-inline-start: auto;
+  }
+
+  .address + .address {
+    border-block-start: 1px solid var(--figure-border);
+  }
+
+  mark {
+    border-radius: 0.2rem;
+    background: transparent;
+    color: inherit;
+  }
+
+  .hit,
+  .miss {
+    flex-shrink: 0;
+    text-align: end;
+  }
+
+  .hit {
+    color: var(--figure-green);
+    font-weight: 700;
+  }
+
+  .miss {
+    color: var(--figure-muted);
+  }
+
+  .note {
+    margin-block-start: 0.35rem;
+  }
+
+  .retrieve-panel,
+  .correct-postcode,
+  .incorrect-postcode,
+  .count,
+  .hit,
+  .road-note,
+  .road-explorer:has([value="retrieve"]:checked) .learn-panel,
+  .road-explorer:has([value="trim"]:checked) .trimmed-text {
+    display: none;
+  }
+
+  .road-explorer:has([value="retrieve"]:checked) .retrieve-panel,
+  .road-explorer:has([value="road"]:checked) .road-note {
+    display: block;
+  }
+
+  .road-explorer:has([value="correct"]:checked) .correct-postcode,
+  .road-explorer:has([value="incorrect"]:checked) .incorrect-postcode,
+  .road-explorer:has([value="road"]:checked) .count.road-match,
+  .road-explorer:has([value="postcode"]:checked):has([value="correct"]:checked)
+    .count.correct-match,
+  .road-explorer:has([value="postcode"]:checked):has(
+      [value="incorrect"]:checked
+    )
+    .count.incorrect-match,
+  .road-explorer:has([value="postcode"]:checked):has([value="missing"]:checked)
+    .count.missing-match {
+    display: inline;
+  }
+
+  .road-explorer:has([value="road"]:checked) [data-passes~="road-match"],
+  .road-explorer:has([value="postcode"]:checked):has([value="correct"]:checked)
+    [data-passes~="correct-match"],
+  .road-explorer:has([value="postcode"]:checked):has(
+      [value="incorrect"]:checked
+    )
+    [data-passes~="incorrect-match"] {
+    & .hit {
+      display: inline;
+    }
+
+    & .miss {
+      display: none;
+    }
+
+    & .number {
+      background: var(--figure-match);
+      color: var(--figure-green);
+    }
+  }
+
+  .learn-panel .road,
+  .road-explorer:has([value="road"]:checked)
+    :is(.query, [data-passes~="road-match"])
+    .road,
+  .road-explorer:has([value="postcode"]:checked) .query .postcode,
+  .road-explorer:has([value="postcode"]:checked):has([value="correct"]:checked)
+    [data-passes~="correct-match"]
+    .postcode,
+  .road-explorer:has([value="postcode"]:checked):has(
+      [value="incorrect"]:checked
+    )
+    [data-passes~="incorrect-match"]
+    .postcode {
+    background: var(--figure-highlight);
+    color: var(--figure-highlight-text);
+  }
+
+  .query .number,
+  .road-explorer:has([value="road"]:checked)
+    :is(.query, [data-passes~="road-match"])
+    .rare {
+    background: var(--figure-match);
+    color: var(--figure-green);
+  }
+</style>

@@ -1,0 +1,51 @@
+.blocking-figure,
+.address-comparison {
+  --figure-highlight: #ff0;
+  --figure-highlight-text: #000;
+}
+
+.blocking-figure {
+  --figure-surface: #f3f7f5;
+  --figure-border: #d5dfda;
+  --figure-text: #263431;
+  --figure-muted: #52635d;
+  --figure-green: #205f50;
+  --figure-green-bg: #e4f1ea;
+  --figure-blue: #395c87;
+  --figure-blue-bg: #e8eef8;
+  --figure-match: #c6e7d8;
+  --figure-contrast: #69418b;
+  color-scheme: light;
+  margin-block: 1.25rem;
+  border: 1px solid var(--figure-border);
+  border-radius: 0.625rem;
+  background: #fff;
+  color: var(--figure-text);
+  font:
+    0.9375rem / 1.45 "Avenir Next",
+    "Segoe UI",
+    system-ui,
+    sans-serif;
+}
+
+.blocking-figure .figure-input,
+.blocking-figure .figure-references {
+  padding: 0.45rem 0.65rem;
+  border-radius: 0.375rem;
+  color: var(--figure-text);
+}
+
+.blocking-figure .figure-input {
+  border-inline-start: 3px solid var(--figure-contrast);
+  background: var(--figure-surface);
+  font-weight: 600;
+}
+
+.blocking-figure .figure-input > small {
+  color: var(--figure-contrast);
+}
+
+.address-comparison mark {
+  background: var(--figure-highlight);
+  color: var(--figure-highlight-text);
+}

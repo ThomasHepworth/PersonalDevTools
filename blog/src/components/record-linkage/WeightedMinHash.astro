@@ -1,0 +1,231 @@
+---
+import "./blocking-figure.css";
+---
+<ukam-minhash class="blocking-figure not-prose"></ukam-minhash>
+<script is:inline>
+(() => {
+if(customElements.get('ukam-minhash')) return
+'use strict'
+const range=n=>Array.from({length:n},(_,i)=>i)
+const mask=x=>BigInt.asUintN(64,x),low=x=>Number(BigInt.asUintN(32,x))
+const mix=x=>mask((x^(x>>32n))*0xd6e8feb86659fd93n)
+function integer(x){let h=mix(mix(BigInt(x)));return h^(h>>32n)}
+function gramID(s){
+ const bytes=new TextEncoder().encode(s)
+ let h=0xe17a1465n^mask(BigInt(bytes.length)*0xc6a4a7935bd1e995n)
+ bytes.forEach((v,i)=>{h^=BigInt(v)<<BigInt(i%8*8);if(i%8===7||i===bytes.length-1)h=mask(h*0xd6e8feb86659fd93n)})
+ return low(integer(h))
+}
+const hash=(a,b,c)=>mix(mix(integer(a))^integer(b))^integer(c)
+const counts=new Map(Object.entries({ECHW:224,ACHW:176,BEEC:320,EECH:480,BEAC:256,EACH:1808,CHWO:144,HWOO:736,WOOD:20000,ROAD:20000,OODR:8000,ODRO:6000,DROA:18000,DOWN:160,OWNI:1600,WNIN:320,NING:8800,INGS:20000,NGST:20000,GSTR:20000,STRE:20000,TREE:20000,REET:20000}).map(([s,n])=>[gramID(s),n]))
+function split(s){
+ const chars=[...s.toUpperCase().normalize('NFKD').replace(/\p{M}/gu,'').replace(/[^\p{L}\p{N}]/gu,'')]
+ const t=chars.slice(0,24)
+ const grams=range(t.length-3).map(i=>{
+  const g=t.slice(i,i+4).join(''), id=gramID(g)
+  return {g,id,pos:i+1,df:counts.get(id)??10}
+ })
+ return {t:t.join(''),extra:chars.length-t.length,grams}
+}
+const weight=(gram,weighted)=>weighted ? gram.df ** -0.4 : 1
+function rank(grams,i,weighted){
+ return grams.map(x=>{
+  const u=Math.max(1e-15,Number(hash(x.id,i,726))/2**64)
+  return {...x,p:-Math.log(u)/weight(x,weighted)}
+ }).sort((a,b)=>a.p-b.p)
+}
+function run(a,b,weighted){
+ const races=range(8).map(i=>[rank(a.grams,i,weighted),rank(b.grams,i,weighted)])
+ const bands=range(4).map(i=>{
+  const [l,x]=races[2*i],[r,y]=races[2*i+1]
+  const pair=(left,right,kind)=>left&&right?{left,right,kind,key:low(hash(i,left.id,right.id))}:null
+  const ref=pair(l[0],r[0],'Stored')
+  const tries=[pair(x[0],y[0],'Both winners'),pair(x[1],y[0],'Left runner-up'),pair(x[0],y[1],'Right runner-up')].filter(Boolean)
+  return {ref,tries}
+ })
+ const keys=new Set(bands.flatMap(b=>b.ref?[b.ref.key]:[]))
+ const seen=new Set()
+ for(const b of bands){
+  b.hit=b.tries.find(t=>keys.has(t.key))
+  b.tries.forEach(t=>{t.same=keys.has(t.key);t.repeat=seen.has(t.key);seen.add(t.key)})
+ }
+ const direct=bands.filter(b=>b.hit?.kind==='Both winners').length
+ return {races,bands,direct,total:bands.filter(b=>b.hit).length,lookups:seen.size}
+}
+const examples=[
+ ['Missing letter','10 DOWNING STREET','10 DOWNNG STREET'],
+ ['Extra letter','10 DOWNING STREET','10 DOWNIING STREET'],
+ ['Swapped letters','10 DOWNING STREET','10 DOWNIGN STREET'],
+ ['Different address','10 DOWNING STREET','10 WHITEHALL'],
+ ['Identical','10 DOWNING STREET','10 DOWNING STREET']
+]
+class MinHash extends HTMLElement {
+ constructor(){
+  super()
+  const root=this.attachShadow({mode:'open'})
+  root.innerHTML=`
+<style>
+:host{display:block;container-type:inline-size;min-width:0;overflow:hidden}
+*{box-sizing:border-box}
+article{--muted:var(--figure-muted);--line:var(--figure-border);--paper:white;--soft:var(--figure-surface);--accent:var(--figure-green);--tint:var(--figure-green-bg);--green:var(--figure-green);--mint:var(--figure-match);--stroke:var(--figure-green);
+font-size:14px;line-height:1.5}
+header,section{padding:18px 21px}
+button,input{font:inherit;color:inherit;min-width:0}
+button{cursor:pointer;border:1px solid var(--line);background:var(--paper);border-radius:7px;font-size:12px;padding:6px 10px;font-weight:550}
+button:hover,button[aria-pressed=true]{background:var(--tint);color:var(--accent);border-color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+h2,h3,p{margin:0}h2{font-size:19px;letter-spacing:-.5px}h3{font-size:14px}
+p{font-size:13.5px;color:var(--muted);margin-top:5px}small{font-size:12px;color:var(--muted)}
+code,input{font:600 14px/1.45 ui-monospace,monospace}
+.a{--c:var(--figure-blue)}
+.b{--c:var(--figure-contrast)}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+label,.name{font-size:12px;color:var(--c);font-weight:650}
+i{display:inline-grid;place-items:center;font:700 11px system-ui;width:20px;height:20px;background:var(--c);color:var(--paper);border-radius:5px;margin-right:6px}
+input,.side{background:var(--paper);border:1px solid var(--line);border-radius:8px;color:var(--figure-text)}
+input{display:block;margin-top:6px;width:100%;padding:10px}
+.flex,nav,footer,.choices,.chips,.modes{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.choices{margin-top:13px;gap:6px}.choices button{border-radius:22px;font-size:12px;padding:5px 10px}
+nav{background:var(--soft);border-block:1px solid var(--line);gap:4px;padding:5px;flex-wrap:nowrap;align-items:stretch}
+nav button{flex:1;background:none;border-color:transparent;color:var(--muted);font-size:13px;padding:8px 3px}
+nav button[aria-pressed=true]{background:var(--paper);border-color:var(--line);box-shadow:0 1px 3px #12102a0b}
+nav b{display:inline-grid;place-items:center;width:21px;height:21px;background:var(--line);border-radius:50%;margin-right:6px;font-size:11px}
+nav [aria-pressed=true] b,.primary,.primary:hover{background:var(--accent);color:var(--paper)}
+.side{padding:12px;margin-top:11px}.chips{margin-top:9px;gap:5px}
+.chips code,.pair code{padding:5px 8px;background:var(--paper);border-radius:5px;border:1px solid var(--line);font-size:13px}
+.chips .shared,.pair .swap{color:var(--figure-highlight-text);background:var(--figure-highlight)}
+.hit{color:var(--green);background:var(--mint);border-color:var(--stroke)}
+.chips .lit{outline:2px solid var(--accent)}
+.note,.summary,.detail{padding:12px 14px;background:var(--tint);margin-top:14px;border-radius:9px;font-size:13px}
+.note strong{color:var(--accent)}.detail{background:var(--soft)}
+.weights{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.weights :is(th,td){text-align:left;padding:5px 4px;border-bottom:1px solid var(--line)}
+.weights code{display:inline-block;margin-right:5px;font-size:12px}
+.weights th:first-child{width:40%}
+.chance{display:flex;align-items:center;gap:6px}
+.chance .track{flex:1}
+.picks{display:flex;flex-wrap:wrap;gap:5px;margin:7px 0}
+.picks code{padding:5px;background:var(--paper);color:var(--figure-text);border-radius:5px;font-size:12px}
+.track{height:9px;border-radius:6px;background:var(--line);overflow:hidden}.track span{display:block;height:100%;background:var(--accent);border-radius:6px}
+.modes{margin:15px 0}.bands{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.band{text-align:center;min-width:0}.band h3{margin-bottom:7px}
+.band .side{padding:8px 2px;margin-top:6px}.pair{display:flex;align-items:center;justify-content:center;gap:4px;margin-top:5px}
+.pair code{padding:3px 4px;font-size:12px}.pair .swap{border:1.5px dashed var(--accent)}
+.status{margin-top:6px;font-size:12px;font-weight:650;border-radius:6px;padding:7px 0}
+.miss{background:var(--soft);color:var(--muted)}.summary{display:flex;align-items:center;gap:13px}.summary b{font-size:24px;white-space:nowrap}
+.detail code{color:var(--figure-contrast)}.detail code:last-child{color:var(--green)}
+footer{justify-content:flex-end;border-top:1px solid var(--line);margin-top:17px;padding-top:13px}.primary{border:0;padding:9px 14px}
+@container(max-width:660px){header,section{padding:14px 12px}.bands{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 8px}.fields{gap:7px}input{font-size:12px;padding:9px 6px}nav button{font-size:12px}nav b{display:grid;margin:0 auto 4px}}
+@container(max-width:415px){.fields{grid-template-columns:1fr}.modes button{padding:6px}.pair code{font-size:11px}.name{font-size:11px}}
+@container(max-width:300px){.bands{grid-template-columns:1fr}}
+</style>
+<article aria-label="Weighted MinHash">
+<header><div class="fields">
+<label class="a"><i>A</i>Canonical address<input autocomplete="off" maxlength="120" spellcheck="false"></label>
+<label class="b"><i>B</i>Input address<input autocomplete="off" maxlength="120" spellcheck="false"></label>
+</div><div class="choices"></div></header>
+<nav aria-label="MinHash steps"></nav>
+<section><div class="view"></div>
+<footer><button class="primary"></button></footer></section></article>`
+
+  const $=s=>root.querySelector(s)
+  const [reference,input]=root.querySelectorAll('input')
+  const view=$('.view')
+  let step=0,backups=true,weighted=true
+  const steps=['Split the text','Weight the groups','Find candidates']
+  $('.choices').innerHTML=examples.map(([name],i)=>`<button data-example="${i}">${name}</button>`).join('')
+  $('nav').innerHTML=steps.map((name,i)=>`<button data-step="${i}"><b>${i+1}</b>${name}</button>`).join('')
+  const preset=i=>{
+   reference.value=examples[i][1]
+   input.value=examples[i][2]
+  }
+  const name=side=>side==='a'?'<span class="name"><i>A</i>Canonical</span>':'<span class="name"><i>B</i>Input</span>'
+  const pairText=p=>p.left.g+' + '+p.right.g
+  function showWeights(a,b){
+   const groups=[...new Map(a.grams.map(x=>[x.g,x])).values()]
+   const total=groups.reduce((sum,x)=>sum+weight(x,weighted),0)
+   const rows=new Map()
+   for(const group of groups){
+    if(!rows.has(group.df))rows.set(group.df,[])
+    rows.get(group.df).push(group)
+   }
+   const table=[...rows].sort(([x],[y])=>x-y).map(([count,items])=>{
+    const chance=100*weight(items[0],weighted)/total
+    return `<tr><td>${items.map(x=>`<code>${x.g}</code>`).join('')}</td>
+    <td>${count.toLocaleString('en-GB')}${count===10?'*':''}</td>
+    <td><div class="chance"><span class="track" aria-hidden="true"><span style="width:${chance}%"></span></span>${chance.toFixed(1)}%</div></td></tr>`
+   }).join('')
+   const bands=run(a,b,weighted).bands
+   const known=groups.filter(x=>counts.has(x.id)).sort((x,y)=>x.df-y.df)
+   const rare=known[0],common=known.find(x=>x.g==='STRE')??known.at(-1)
+   const comparison=rare&&rare.df<common.df
+    ? `For example, <code>${rare.g}</code> is ${weighted?`about ${(weight(rare,true)/weight(common,true)).toFixed(1)} times as likely`:'just as likely'} to be picked as <code>${common.g}</code>.`
+    : ''
+   view.innerHTML=`<h2>How likely is each group to be picked?</h2>
+    <p>Each pick starts with the same groups from A. We can give them equal chances or favour those found in fewer addresses.</p>
+    <div class="modes"><button data-weight="0" aria-pressed="${!weighted}">Equal weights</button><button data-weight="1" aria-pressed="${weighted}">Favour rarer groups</button></div>
+    <p aria-live="polite">${comparison}</p>
+    <table class="weights"><thead><tr><th>Groups in A</th><th>Addresses</th><th>Chance per group</th></tr></thead><tbody>${table}</tbody></table>
+    <small>Illustrative counts.${rows.has(10)?' * Groups outside the sample get a count of 10, so they carry the most weight when weighting is on.':''}</small>
+    <div class="note" aria-live="polite"><h3>Eight picks from A, grouped into four pairs</h3>
+    <div class="picks">${bands.map(band=>`<code>${pairText(band.ref)}</code>`).join('')}</div>
+    The same group can be picked more than once. We repeat the process for B, then compare the pairs.</div>`
+  }
+  function render(){
+   const a=split(reference.value),b=split(input.value)
+   const selected=examples.findIndex(([,l,r])=>l===reference.value&&r===input.value)
+   root.querySelectorAll('[data-example]').forEach((el,i)=>el.setAttribute('aria-pressed',i===selected))
+   root.querySelectorAll('[data-step]').forEach((el,i)=>el.setAttribute('aria-pressed',i===step))
+   $('.primary').textContent=step===2?'Start again ↺':steps[step+1]+' →'
+   const shared=new Set(a.grams.filter(x=>b.grams.some(y=>y.g===x.g)).map(x=>x.g))
+   const short='<div class="note">Enter at least four letters or numbers in each address.</div>'
+   if(!a.grams.length||!b.grams.length){view.innerHTML=short;return}
+   if(step===0){
+    const chips=(s,side)=>`<div class="side ${side}">${name(side)}<div class="chips">${s.grams.map(x=>`<code data-gram="${x.g}" class="${shared.has(x.g)?'shared':''}">${x.g}</code>`).join('')}</div></div>`
+    view.innerHTML=`<h2>Which groups do the addresses share?</h2>
+    <p>We remove spaces and read four characters at a time, moving along one place.</p>
+    ${chips(a,'a')}${chips(b,'b')}
+    <div class="note"><strong>${shared.size} distinct groups in common.</strong> ${shared.size?'Yellow marks groups in both addresses.':''}${a.extra||b.extra?' We use the first 24 letters and numbers.':''}</div>`
+   }
+   if(step===1)showWeights(a,b)
+   if(step===2){
+    const w=run(a,b,weighted),total=backups?w.total:w.direct
+    const row=(p,side)=>`<div class="side ${side}">${name(side)}<div class="pair">${[p.left,p.right].map((x,i)=>`<code class="${p.kind===(i?'Right runner-up':'Left runner-up')?'swap':''}">${x.g}</code>`).join(' + ')}</div></div>`
+    const cards=w.bands.map((band,i)=>{
+     const p=backups&&band.hit?band.hit:band.tries[0]
+     return `<div class="band"><h3>Band ${i+1}</h3>${row(band.ref,'a')}${row(p,'b')}<div class="status ${p.same?'hit':'miss'}">${p.same?p===band.tries[0]?'✓ Same pair':'✓ Recovered':'Different'}</div></div>`
+    }).join('')
+    const idx=w.bands.findIndex(z=>z.hit&&!z.tries[0].same),z=w.bands[idx]
+    view.innerHTML=`<h2>Do the pairs agree?</h2>
+    <p>${weighted?'Using weighted picks':'Using equal weights for comparison'}, we put the picks into pairs called bands. Both groups must agree in the same order.</p>
+    <div class="modes"><button data-backup="0" aria-pressed="${!backups}">Winners only</button><button data-backup="1" aria-pressed="${backups}">Include runners-up</button></div>
+    <div class="bands">${cards}</div>
+    <div class="summary ${total?'hit':'miss'}" role="status"><b>${total} / 4</b><span>${total?'One shared band can put this property on the shortlist for a closer check.':'No shared bands.'} ${!backups&&z?'Try including runners-up.':''}</span></div>
+    ${backups&&z?`<div class="detail"><strong>Band ${idx+1}</strong> · The input tries its second choice in the dashed box. Only one group changes.<div class="flex" style="margin-top:6px"><code>${pairText(z.tries[0])}</code> → <code>${pairText(z.hit)}</code></div></div>`:''}
+    <p><small>In practice, we skip keys that point to too many properties.</small></p>`
+   }
+  }
+  root.addEventListener('click',event=>{
+   const el=event.target.closest('button')
+   if(!el)return
+   const d=el.dataset
+   if('example' in d)preset(+d.example)
+   if('step' in d)step=+d.step
+   if('weight' in d)weighted=!!+d.weight
+   if('backup' in d)backups=!!+d.backup
+   if(el.matches('.primary'))step=(step+1)%3
+   render()
+   if('backup' in d)$(`[data-backup="${d.backup}"]`).focus({preventScroll:true})
+   if('weight' in d)$(`[data-weight="${d.weight}"]`).focus({preventScroll:true})
+  })
+  reference.oninput=render
+  input.oninput=render
+  view.onpointerover=e=>view.querySelectorAll('[data-gram]').forEach(el=>el.classList.toggle('lit',el.dataset.gram===e.target.dataset.gram))
+  view.onpointerleave=()=>view.querySelectorAll('.lit').forEach(el=>el.classList.remove('lit'))
+  preset(0)
+  render()
+ }
+}
+customElements.define('ukam-minhash',MinHash)
+})()
+</script>
