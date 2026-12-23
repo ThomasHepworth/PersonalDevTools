@@ -1,6 +1,6 @@
 ---
 author: Tom Hepworth
-pubDatetime: 2026-12-13T20:00:00Z
+pubDatetime: 2026-12-23T20:10:00Z
 title: "Effective blocking techniques in address matching"
 draft: true
 unlisted: false
@@ -27,14 +27,12 @@ This is the first part of a mini-series looking at how we do address matching at
 
 Blocking is the process of determining which addresses are worth comparing (and ultimately scoring), without having to compare every single input address against every single potential canonical record.
 
-This also highlights the importance of blocking in our address matching work, as ultimately, regardless of how sophisticated our scoring engine becomes, if the correct address is not amongst our chosen possible candidates, we have no opportunity to find it. Missing just one comparison can be the difference between a successful match and a failed one.
-
 So how do we reduce a search space of millions of addresses to just a handful of candidates, without inadvertently filtering out the very address we are looking for?
 
 > [!NOTE]
 > **A note on address representation**
 >
-> As discussed in [Robin's post on address matching](https://www.robinlinacre.com/address_matching/#how-to-represent-the-address-data---a-data-driven-approach), we take a largely data-driven approach to address representation. Whilst we do employ some parsing techniques, we are more interested in extracting useful information from an address without necessarily assigning semantic meaning to it.
+> Much of this post draws on Robin Linacre's work on address matching.[^robin] As Robin explains, we can extract useful information from an address without necessarily assigning semantic meaning to it.
 >
 > For example, we can make use of the first numeric token without needing to establish whether it represents a flat number or a building number.
 
@@ -42,11 +40,7 @@ So how do we reduce a search space of millions of addresses to just a handful of
 
 Before we attempt to score a pair of addresses, we want to answer a much simpler question. Could this plausibly be the address we are looking for?
 
-The Ordnance Survey's [National Geographic Database (NGD)](https://www.ordnancesurvey.co.uk/products/os-gb-address) which we use as our canonical datasets has approximately 73 million total address records. Exhaustively comparing just 1,000 input addresses against this dataset would already become computationally painful, requiring 73 billion comparisons.
-
-In practice, we know that only a very small subset of target addresses have any hope of being a match. And if we know that a comparison has no hope of yielding a match, why check it?
-
-This is where blocking fits into entity resolution. We can think of blocking as a filtering process. Our goal is to carefully eliminate unlikely matches as cheaply as possible, retaining only those that warrant further investigation by our scoring engine.
+Our canonical dataset contains approximately 73 million address records from Ordnance Survey's [National Geographic Database (NGD)](https://www.ordnancesurvey.co.uk/products/os-gb-address). Comparing just 1,000 input addresses against every record would require 73 billion comparisons.
 
 <BlockingExample />
 
@@ -57,10 +51,6 @@ There is, unsurprisingly, an inherent tension between the number of candidates w
 ---
 
 ## The power of the postcode
-
-#### How much information can we extract from a single postcode?
-
-One of the advantages of working with UK addresses is the utility of the postcode.
 
 Postcodes provide us with increasingly granular geographical information, from the general area in which a property is located down to a handful of addresses.
 
@@ -78,18 +68,9 @@ Click here for the blocking rules we use in our [Splink model](https://github.co
 
 Postcode blocking makes up a good chunk of our captured comparisons and overall candidate recall.
 
-But... this all relies on both the postcode being recorded, and recorded correctly.
-
-
 ## What happens when the postcode is wrong?
 
-How do we find an address when we can no longer rely on our most informative feature?
-
-Postcodes are not always available, and those that are available are not always correct. A postcode might be partially recorded, be subject to human clerical error, be mistaken for a different nearby address with an identical name, or perfectly valid but associated with an entirely different property.
-
-The same characteristic that makes postcodes so effective for blocking also makes us particularly vulnerable to errors within them.
-
-To overcome this, we exploit other information embedded within the address string itself.
+A postcode can be perfectly valid and still belong to the wrong property. If we insist on agreement, we rule out the correct address before we even score it. We therefore need blocking rules that work without a postcode.
 
 ---
 
@@ -111,9 +92,7 @@ To make these signatures searchable, we construct an inverted index, which maps 
 
 From this graphic, you can imagine how scaling up to the national data (or even just looking at a specific region in the UK) would automatically sieve out common runs of tokens.
 
-Unfortunately, signatures come at a cost. They are one of the biggest contributors to our candidate recall, but also both generate a huge number of comparisons and the resulting inverted index occupies approximately 600 MB on disk for the full canonical dataset.
-
-Restricting ourselves to particularly rare signatures limits the number of candidates we retrieve, but also reduces the number of addresses for which useful signatures are available. Similarly, we could generate more signatures using techniques such as skip-grams, which allow us to skip intervening tokens, but this comes at the expense of a larger index and potentially spurious comparisons.
+Unfortunately, signatures come at a cost. They are one of the biggest contributors to our candidate recall, but also generate a huge number of comparisons and the resulting inverted index occupies approximately 600 MB on disk for the full canonical dataset.
 
 This is a great example of the core tension with blocking. How do we maximise recall whilst keeping the cost of candidate retrieval manageable?
 
@@ -121,7 +100,7 @@ This is a great example of the core tension with blocking. How do we maximise re
 
 The signatures we've looked at above rely on identifying rare information from the wider national population, but this has its limitations.
 
-Consider the signature `OLD MILL COTTAGE`. Nationally, this might appear in hundreds of addresses and would therefore be discarded from our inverted index. Within a particular postcode district (for example, SE postcodes in South East London), however, it might be comparatively rare and identify a single property.
+Consider the signature `OLD MILL COTTAGE`. Nationally, this might appear in hundreds of addresses and would therefore be discarded from our inverted index. Within a single postcode district, such as `SE1` in South East London, it might identify just one property.
 
 We can exploit this by restricting the scope of our signatures to regions of the UK and require unique bi and trigrams in a specific area. This gives us another means of retrieving candidates using signatures that would otherwise have been discarded.
 
@@ -129,7 +108,7 @@ We can exploit this by restricting the scope of our signatures to regions of the
 
 ## Finding value in common information
 
-So far, we've focussed on rare address features which can be used as distinguishing signals for blocking. But what about the bits that neighbouring addresses have in common?[^neighbours]
+So far, we've focussed on rare address features which can be used as distinguishing signals for blocking. But what about the bits that neighbouring addresses have in common?
 
 Take `10 DOWNING STREET` again. The road name tells us very little if we're already on Downing Street. But without a postcode it's still useful. There are likely only a handful of addresses in the country with that road name and building number.
 
@@ -161,7 +140,7 @@ A signature that requires agreement on `DOWNING` won't bring the two together.
 
 ### Finding candidates with MinHash
 
-We use `MinHash` to recover candidates that our exact blocking rules might miss.
+Work on address matching at the Office for National Statistics (ONS) and in the FLAP project prompted us to try MinHash for blocking. We use it to recover candidates that our exact rules might miss. For background, see this [overview of locality-sensitive hashing in entity resolution](https://dl.acm.org/doi/abs/10.1145/3511808.3557631).
 
 We remove spaces and split the address into overlapping sequences of four characters, known as **shingles**. Two versions of the same address will often share many of these shingles, even if some words are spelt differently.
 
@@ -175,11 +154,9 @@ But how useful is agreement on part of the word `STREET` when searching through 
 
 Using our reference addresses, we estimate how frequently each shingle occurs nationally. The less common the shingle, the greater its chance of being selected.
 
-Without weighting, we often find that MinHash generates too many comparisons with unrelated addresses for the gain in candidate recall, particularly when searching a large population.[^lsh]
+At a national scale, we found unweighted MinHash a bit too scattergun. We ended up comparing lots of unrelated addresses for very little gain in candidate recall.
 
-Weighting helps us to avoid this scattergun approach where common shingles end up triggering blocks.
-
-However, there is a slight problem with this approach, though. What's the easiest way to produce an exceptionally rare sequence of characters?
+There's a slight problem with this approach, though. What's the easiest way to produce an exceptionally rare sequence of characters?
 
 _Make a spelling mistake._
 
@@ -217,20 +194,18 @@ This is done by indexing the first eight characters of each cleaned reference ad
 
 ## In review
 
-If we miss the correct address at the blocking stage, no amount of scoring will bring it back. Missing a close competitor matters too. It can make the leading candidate look more convincing than it really is when we rerank the results.[^reranking]
+If we miss the correct address at the blocking stage, no amount of scoring will bring it back. Missing a close competitor matters too. It can make the leading candidate look more convincing than it really is when we rerank the results.
 
-We could cast the net wider, but even a small change to a blocking rule can substantially increase runtime and memory use.[^flap]
+We could cast the net wider, but even a small change to a blocking rule can substantially increase runtime and memory use.
 
-We've found it more useful to combine rules that pick up different things. A road name shared by dozens of neighbours might be of little use on its own. Paired with a building number, it can narrow the search to a handful of addresses across the country, even without a postcode.
+No single blocking rule is going to capture every correct match. A postcode can do a lot of the work when it’s right. When it’s missing, a road name and a building number might be enough. We've found that the trick is to combine rules that cover for one another without creating an explosion in total comparisons.
 
 So when we add a rule, how often does it find the right address where the others failed, and how many extra comparisons does it cost us?
 
-[^signatures]: See [Scalable Entity Resolution Using Probabilistic Signatures on Parallel Databases](https://arxiv.org/abs/1712.09691) and Robin Linacre's [Building Accurate Address Matching Systems](https://www.robinlinacre.com/address_matching/) for an application to addresses.
+---
 
-[^neighbours]: Robin Linacre looks at the complementary problem of [which tokens distinguish neighbouring addresses](https://www.robinlinacre.com/address_matching/#5-discriminating-tokens-amongst-neighbouring-addresses).
+### References
 
-[^lsh]: For more on locality-sensitive hashing in entity resolution, see [this paper](https://dl.acm.org/doi/abs/10.1145/3511808.3557631). Our [MinHash and prefix matching implementation](https://github.com/moj-analytical-services/uk_address_matcher/pull/750/files#diff-3f85709d4629396895948c7b6571a85db09bb455bda4ff167b1cbfaff813aa31) shows how we generate and look up the blocking keys.
+[^robin]: Robin Linacre, [Building Accurate Address Matching Systems](https://www.robinlinacre.com/address_matching/).
 
-[^reranking]: Robin Linacre discusses [how the gap between the two highest scores affects match confidence](https://www.robinlinacre.com/address_matching/#using-distinguishability-to-determine-match-confidence).
-
-[^flap]: For another approach to limiting comparisons, see [FLAP's matching options](https://pypi.org/project/flap-lite/#user-content-matching). `max_beam_width` limits how many records FLAP considers, whilst `score_threshold` lets it stop searching early.
+[^signatures]: [Scalable Entity Resolution Using Probabilistic Signatures on Parallel Databases](https://arxiv.org/abs/1712.09691).
