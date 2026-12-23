@@ -3,7 +3,7 @@
 This directory contains the source for my personal blog (live at https://tomhepworth.dev).
 
 **Quick answers**
-- Where do my blog articles live?: `src/data/blog/` (markdown files)
+- Where do my blog articles live?: `src/data/blog/` (Markdown and MDX files)
 - Where do my quick notes / sparks live?: `src/data/notes/`
 - Where to change the About page?: `src/pages/about.md`
 - Where to change the main landing page?: `src/pages/index.astro`
@@ -25,7 +25,7 @@ blog/
 │   ├── assets/              # Images and icons
 │   ├── components/          # Reusable Astro components
 │   ├── data/
-│   │   ├── blog/            # <--- Blog posts (each post is a Markdown file)
+│   │   ├── blog/            # <--- Blog posts (Markdown or MDX)
 │   │   └── notes/           # <--- Sparks / quick notes
 │   ├── layouts/             # Page layouts
 │   ├── pages/               # Routes: index.astro, about.md, posts/, sparks/
@@ -35,8 +35,9 @@ blog/
 ```
 
 ## How posts are structured
-- Each post is a Markdown file under `src/data/blog/`. Files should include frontmatter with fields such as `title`, `pubDatetime`, `tags`, `description` and optionally `featured`, `draft`, `ogImage`.
+- Use `.md` for Markdown posts and `.mdx` for posts that import Astro components. Both live under `src/data/blog/` and use the same frontmatter fields, such as `title`, `pubDatetime`, `tags` and `description`.
 - The content collections and validation live in `src/content.config.ts`. If you change frontmatter fields, update that file so the site builds correctly.
+- Start a blockquote with `> [!NOTE]` to show an information icon in Markdown or MDX. An optional bold paragraph such as `> **A note on address representation**` replaces the default "Note" heading. Separate it from the body with a blank `>` line.
 
 Example frontmatter (minimum):
 ```yaml
