@@ -89,7 +89,12 @@ test("merge keeps unrelated settings and installs sandbox paths", () => {
     {
       readonlyPaths: ["/data/reference"],
       readwritePaths: ["/data/work"],
-      deniedPaths: ["/data/private"],
+      deniedPaths: [
+        "/data/private",
+        path.join(os.homedir(), ".ssh"),
+        path.join(os.homedir(), ".config/gh"),
+        path.join(os.homedir(), ".config/personal-dev-tools/gist-publisher"),
+      ],
     },
   );
 });
@@ -104,7 +109,23 @@ test("portable baseline defaults new agent sessions to managed worktrees", () =>
   assert.equal(merged["chat.editorWindow.enableWorktree"], true);
   assert.equal(merged["chat.agent.sandbox.enabled"], "on");
   assert.equal(merged["chat.agent.sandbox.allowUnsandboxedCommands"], false);
-  assert.deepEqual(merged["chat.agent.sandbox.fileSystem.userConfiguredPaths"], paths);
+  const configured = merged["chat.agent.sandbox.fileSystem.userConfiguredPaths"];
+  assert.deepEqual(configured.readonlyPaths, paths.readonlyPaths);
+  assert.deepEqual(configured.readwritePaths, paths.readwritePaths);
+});
+
+test("gist workflow removes general GitHub credential forwarding and protects the host publisher", () => {
+  const git = "chat.agent.sandbox.credentials.authenticategit";
+  const gh = "chat.agent.sandbox.credentials.authenticategh";
+  const merged = mergeSettings(
+    { [git]: true, [gh]: true },
+    { readonlyPaths: [], readwritePaths: [], deniedPaths: [] },
+  );
+  assert.equal(merged[git], false);
+  assert.equal(merged[gh], false);
+  assert.ok(merged["chat.agent.sandbox.fileSystem.userConfiguredPaths"].deniedPaths.includes(
+    path.join(os.homedir(), ".config/personal-dev-tools/gist-publisher"),
+  ));
 });
 
 test("portable baseline replaces existing AWS access rules", () => {
@@ -138,7 +159,5 @@ test("portable baseline replaces existing AWS access rules", () => {
   assert.ok(!merged[domainsKey].some((domain) =>
     /(?:^|\.)(?:amazonaws\.com(?:\.cn)?|api\.aws)$/i.test(domain),
   ));
-  for (const name of awsVariables) {
-    assert.deepEqual(merged[credentialsKey][name]?.injectHosts, []);
-  }
+  assert.deepEqual(merged[credentialsKey], {});
 });

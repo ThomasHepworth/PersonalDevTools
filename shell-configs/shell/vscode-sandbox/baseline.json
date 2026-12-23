@@ -27,6 +27,8 @@
     "*.githubusercontent.com",
     "duckdb.org",
     "*.duckdb.org",
+    "www.robinlinacre.com",
+    "tomhepworth.dev",
     "pypi.org",
     "*.pypi.org",
     "pythonhosted.org",
@@ -34,13 +36,9 @@
     "npmjs.org",
     "*.npmjs.org"
   ],
-  "chat.agent.sandbox.credentials.authenticategit": true,
-  "chat.agent.sandbox.credentials.authenticategh": true,
-  "chat.agent.sandbox.credentials.envVars": {
-    "AWS_ACCESS_KEY_ID": { "injectHosts": [] },
-    "AWS_SECRET_ACCESS_KEY": { "injectHosts": [] },
-    "AWS_SESSION_TOKEN": { "injectHosts": [] }
-  },
+  "chat.agent.sandbox.credentials.authenticategit": false,
+  "chat.agent.sandbox.credentials.authenticategh": false,
+  "chat.agent.sandbox.credentials.envVars": {},
   "chat.mcp.access": "none",
   "chat.mcp.autostart": "never",
   "chat.mcp.discovery.enabled": false,
@@ -76,6 +74,8 @@
     "https://raw.githubusercontent.com": true,
     "https://gist.githubusercontent.com": true,
     "https://patch-diff.githubusercontent.com": true,
-    "https://duckdb.org": true
+    "https://duckdb.org": true,
+    "https://www.robinlinacre.com": true,
+    "https://tomhepworth.dev": true
   }
 }

@@ -134,7 +134,15 @@ export function mergeSettings(existing, policyPaths, baseline = readJson(BASELIN
     ...existing,
     ...baseline,
   };
-  merged["chat.agent.sandbox.fileSystem.userConfiguredPaths"] = policyPaths;
+  merged["chat.agent.sandbox.fileSystem.userConfiguredPaths"] = {
+    ...policyPaths,
+    deniedPaths: [...new Set([
+      ...policyPaths.deniedPaths,
+      expandPath("~/.ssh"),
+      expandPath("~/.config/gh"),
+      expandPath("~/.config/personal-dev-tools/gist-publisher"),
+    ])],
+  };
   return merged;
 }
 
@@ -192,15 +200,16 @@ function preview() {
   const settingsPath = vscodeSettingsPath();
   const current = readSettings(settingsPath);
   const merged = mergeSettings(current, policy.paths);
+  const paths = merged["chat.agent.sandbox.fileSystem.userConfiguredPaths"];
   const managedKeys = Object.keys(merged).filter((key) =>
     Object.hasOwn(readJson(BASELINE_PATH), key),
   );
   console.log(`Policy: ${policy.source}`);
   console.log(`VS Code settings: ${settingsPath}`);
   console.log(`Managed keys: ${managedKeys.length}`);
-  console.log(`Read-only paths: ${policy.paths.readonlyPaths.length}`);
-  console.log(`Read/write paths: ${policy.paths.readwritePaths.length}`);
-  console.log(`Denied paths: ${policy.paths.deniedPaths.length}`);
+  console.log(`Read-only paths: ${paths.readonlyPaths.length}`);
+  console.log(`Read/write paths: ${paths.readwritePaths.length}`);
+  console.log(`Denied paths: ${paths.deniedPaths.length}`);
   console.log("Dry run complete; no files changed.");
 }
 
