@@ -87,7 +87,8 @@ Notes:
 - Rebuild the image (`--build` or `docker build` again) whenever content or code changes.
 
 ## Deployment
-- [GitHub Actions](../.github/workflows/deploy.yml) builds with Node 24 and pnpm 10 using the frozen lockfile. Only `main` can deploy `dist/` to GitHub Pages, including manual runs. Restrict the `github-pages` environment to `main` in GitHub settings too.
+- Keep the [PR checks](../.github/workflows/deploy_status.yml) and [deployment](../.github/workflows/deploy.yml) in sync: pin actions to full commit SHAs, Node and pnpm to exact versions, and runners to an Ubuntu release. Both use the frozen lockfile.
+- Only `main` can deploy `dist/` to GitHub Pages, including manual runs. Restrict the `github-pages` environment to `main` in GitHub settings too.
 
 ## Contributing / checks
 - Run `pnpm run format` and `pnpm run lint` before committing. Content-only changes typically don't require changes to code.
