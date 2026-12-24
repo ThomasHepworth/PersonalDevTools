@@ -45,6 +45,10 @@
   color: var(--figure-contrast);
 }
 
+.address-comparison :is(dt, dd) {
+  color: var(--color-foreground);
+}
+
 .address-comparison mark {
   background: var(--figure-highlight);
   color: var(--figure-highlight-text);
